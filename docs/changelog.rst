@@ -9,9 +9,12 @@ below!
 Unreleased
 ----------
 
-..
-    New features
-    ~~~~~~~~~~~~
+New features
+~~~~~~~~~~~~
+
+- :ref:`write-cmd`: Add the ``-F`` (``--field``) option to write only the
+  selected fields to files. Every other tag in the file is left unchanged.
+  :bug:`3720`
 
 Bug fixes
 ~~~~~~~~~
