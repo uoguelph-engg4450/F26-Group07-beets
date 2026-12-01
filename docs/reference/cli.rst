@@ -390,7 +390,7 @@ write
 
 ::
 
-    beet write [-pf] [QUERY]
+    beet write [-pf] [-F FIELD] [QUERY]
 
 Write metadata from the database into files' tags.
 
@@ -408,6 +408,13 @@ The ``-p`` option previews metadata changes without actually applying them.
 The ``-f`` option forces a write to the file, even if the file tags match the
 database. This is useful for making sure that enabled plugins that run on write
 (e.g., the Scrub and Zero plugins) are run on the file.
+
+To write only some fields, name them with the ``-F`` (``--field``) option. You
+can repeat it to select several fields. Only the selected fields are compared
+and written, and every other tag in the file is left as it is. For example,
+``beet write -F year album:Blue`` fixes the year tag on one album without
+touching its other tags. Plugins that run on write, such as Zero, also only
+change the selected fields.
 
 .. _stats-cmd:
 
