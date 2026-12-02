@@ -20,16 +20,34 @@ log = logging.getLogger("beets")
 
 
 class WriteCLIOpts(Protocol):
+    fields: list[str] | None
     force: bool
     pretend: bool
 
 
 def write_items(
-    lib: Library, query: Sequence[str], pretend: bool, force: bool
+    lib: Library,
+    query: Sequence[str],
+    pretend: bool,
+    force: bool,
+    fields: Sequence[str] | None = None,
 ) -> None:
     """Write tag information from the database to the respective files
     in the filesystem.
+
+    :param fields: The fields to write. If not specified, all fields are
+    written. Tags that are not selected are left unchanged in the file.
     """
+    # Compare and write only the selected fields, each one once.
+    write_fields: Sequence[str] | None = (
+        list(dict.fromkeys(fields)) if fields is not None else None
+    )
+    compare_fields = (
+        write_fields
+        if write_fields is not None
+        else library.Item._media_tag_fields
+    )
+
     items = lib.items(query)
 
     if not items:
@@ -49,17 +67,15 @@ def write_items(
             continue
 
         # Check for and display changes.
-        changed = ui.show_model_changes(
-            item, clean_item, library.Item._media_tag_fields, force
-        )
+        changed = ui.show_model_changes(item, clean_item, compare_fields, force)
         if (changed or force) and not pretend:
             # We use `try_sync` here to keep the mtime up to date in the
             # database.
-            item.try_sync(True, False)
+            item.try_sync(True, False, fields=write_fields)
 
 
 def write_func(lib: Library, opts: WriteCLIOpts, args: list[str]) -> None:
-    write_items(lib, args, opts.pretend, opts.force)
+    write_items(lib, args, opts.pretend, opts.force, opts.fields)
 
 
 write_cmd = ui.Subcommand("write", help="write tag information to files")
@@ -76,5 +92,13 @@ write_cmd.parser.add_option(
     action="store_true",
     default=False,
     help="write tags even if the existing tags match the database",
+)
+write_cmd.parser.add_option(
+    "-F",
+    "--field",
+    default=None,
+    action="append",
+    dest="fields",
+    help="list of fields to write",
 )
 write_cmd.func = write_func
