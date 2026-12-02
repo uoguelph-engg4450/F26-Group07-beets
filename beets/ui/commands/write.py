@@ -42,6 +42,19 @@ def write_items(
     :param exclude_fields: Fields to leave unchanged in the file.
         Exclusions take priority over selected fields.
     """
+    # Validate user-specified fields before processing any files.
+    requested_fields = list(fields or []) + list(exclude_fields or [])
+
+    for field in requested_fields:
+        if field not in library.Item._media_tag_fields:
+            if field in library.Item._field_names:
+                raise UserError(
+                    f"Field '{field}' cannot be written to music files."
+                )
+            raise UserError(
+                f"Unknown field '{field}'. "
+                "Run 'beet fields' to see available fields."
+            )
     write_fields: Sequence[str] | None = (
         list(dict.fromkeys(fields)) if fields is not None else None
     )
