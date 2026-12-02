@@ -15,6 +15,9 @@ New features
 - :ref:`write-cmd`: Add the ``-F`` (``--field``) option to write only the
   selected fields to files. Every other tag in the file is left unchanged.
   :bug:`3720`
+- :ref:`write-cmd`: Add the ``-e`` (``--exclude-field``) option to preserve
+  selected metadata fields when writing tags to files. Exclusions take priority
+  when combined with ``-F``. :bug:`3720`
 
 Bug fixes
 ~~~~~~~~~
