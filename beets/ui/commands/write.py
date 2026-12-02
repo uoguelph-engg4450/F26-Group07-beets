@@ -21,6 +21,7 @@ log = logging.getLogger("beets")
 
 class WriteCLIOpts(Protocol):
     fields: list[str] | None
+    exclude_fields: list[str] | None
     force: bool
     pretend: bool
 
@@ -31,17 +32,31 @@ def write_items(
     pretend: bool,
     force: bool,
     fields: Sequence[str] | None = None,
+    exclude_fields: Sequence[str] | None = None,
 ) -> None:
     """Write tag information from the database to the respective files
     in the filesystem.
 
     :param fields: The fields to write. If not specified, all fields are
     written. Tags that are not selected are left unchanged in the file.
+    :param exclude_fields: Fields to leave unchanged in the file.
+        Exclusions take priority over selected fields.
     """
-    # Compare and write only the selected fields, each one once.
     write_fields: Sequence[str] | None = (
         list(dict.fromkeys(fields)) if fields is not None else None
     )
+
+    if exclude_fields:
+        excluded = set(exclude_fields)
+        available_fields = (
+            write_fields
+            if write_fields is not None
+            else library.Item._media_tag_fields
+        )
+        write_fields = [
+            field for field in available_fields if field not in excluded
+        ]
+
     compare_fields = (
         write_fields
         if write_fields is not None
@@ -68,14 +83,16 @@ def write_items(
 
         # Check for and display changes.
         changed = ui.show_model_changes(item, clean_item, compare_fields, force)
-        if (changed or force) and not pretend:
+        if (changed or force) and not pretend and write_fields != []:
             # We use `try_sync` here to keep the mtime up to date in the
             # database.
             item.try_sync(True, False, fields=write_fields)
 
 
 def write_func(lib: Library, opts: WriteCLIOpts, args: list[str]) -> None:
-    write_items(lib, args, opts.pretend, opts.force, opts.fields)
+    write_items(
+        lib, args, opts.pretend, opts.force, opts.fields, opts.exclude_fields
+    )
 
 
 write_cmd = ui.Subcommand("write", help="write tag information to files")
@@ -100,5 +117,13 @@ write_cmd.parser.add_option(
     action="append",
     dest="fields",
     help="list of fields to write",
+)
+write_cmd.parser.add_option(
+    "-e",
+    "--exclude-field",
+    default=None,
+    action="append",
+    dest="exclude_fields",
+    help="list of fields to exclude from writing",
 )
 write_cmd.func = write_func

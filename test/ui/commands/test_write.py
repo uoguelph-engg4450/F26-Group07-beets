@@ -389,3 +389,35 @@ class WriteExcludeFieldsTest(SelectiveWriteHelper, BeetsTestCase):
 
         stored = self.lib.items().get()
         assert stored.comments == CHANGED["comments"]
+
+    def test_repeated_excluded_field(self):
+        item = self.add_synced_item()
+        self.change_in_library(item, **CHANGED)
+
+        self.write_cmd("-e", "comments", "-e", "comments")
+
+        assert self.file_tags(item) == {
+            **CHANGED,
+            "comments": ORIGINAL["comments"],
+        }
+
+    def test_all_selected_fields_excluded(self):
+        item = self.add_synced_item()
+        self.change_in_library(item, **CHANGED)
+
+        self.write_cmd("-F", "year", "-e", "year", "-f")
+
+        assert self.file_tags(item) == ORIGINAL
+        assert not self.file_was_written(item)
+
+    def test_force_preserves_excluded_field(self):
+        item = self.add_synced_item()
+        self.change_in_library(item, **CHANGED)
+
+        self.write_cmd("-e", "comments", "-f")
+
+        assert self.file_tags(item) == {
+            **CHANGED,
+            "comments": ORIGINAL["comments"],
+        }
+        assert self.file_was_written(item)
