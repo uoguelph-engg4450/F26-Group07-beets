@@ -390,7 +390,7 @@ write
 
 ::
 
-    beet write [-pf] [-F FIELD] [QUERY]
+    beet write [-pf] [-F FIELD] [-e FIELD] [QUERY]
 
 Write metadata from the database into files' tags.
 
@@ -415,6 +415,16 @@ and written, and every other tag in the file is left as it is. For example,
 ``beet write -F year album:Blue`` fixes the year tag on one album without
 touching its other tags. Plugins that run on write, such as Zero, also only
 change the selected fields.
+
+To preserve specific fields when writing metadata, use the ``-e``
+(``--exclude-field``) option. This option can be repeated to exclude multiple
+fields. For example, ``beet write -e comments -e artist`` writes all metadata
+except comments and artist.
+
+The ``-F`` and ``-e`` options can be combined, with exclusions taking priority.
+For example, ``beet write -F year -F title -e title`` writes only the year.
+Excluded fields are also omitted from the preview when using ``-p`` and remain
+unchanged when using ``-f``.
 
 .. _stats-cmd:
 
