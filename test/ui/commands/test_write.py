@@ -1,10 +1,12 @@
 import os
+from unittest.mock import Mock
 
 import pytest
 from mediafile import MediaFile
 
 from beets.exceptions import UserError
 from beets.test.helper import BeetsTestCase, IOMixin, PluginTestCase
+from beets.ui.commands import write as write_command
 from beets.ui.commands.write import write_cmd
 
 
@@ -465,3 +467,96 @@ class WriteFieldValidationTest(SelectiveWriteHelper, BeetsTestCase):
 
         assert self.file_tags(item) == ORIGINAL
         assert not self.file_was_written(item)
+
+
+def setup_write(monkeypatch, *, changed=True):
+    item = Mock(path="track.mp3", filepath="track.mp3")
+    clean_item = Mock()
+    lib = Mock()
+    lib.items.return_value = [item]
+    show_changes = Mock(return_value=changed)
+
+    monkeypatch.setattr(write_command.os.path, "exists", lambda _: True)
+    monkeypatch.setattr(
+        write_command.library.Item,
+        "from_path",
+        Mock(return_value=clean_item),
+    )
+    monkeypatch.setattr(write_command.ui, "show_model_changes", show_changes)
+    return lib, item, clean_item, show_changes
+
+
+def test_write_items_deduplicates_fields_and_applies_exclusions(monkeypatch):
+    lib, item, clean_item, show_changes = setup_write(monkeypatch)
+
+    write_command.write_items(
+        lib,
+        ["title:track"],
+        pretend=False,
+        force=False,
+        fields=["title", "year", "title"],
+        exclude_fields=["title"],
+    )
+
+    show_changes.assert_called_once_with(item, clean_item, ["year"], False)
+    item.try_sync.assert_called_once_with(True, False, fields=["year"])
+
+
+@pytest.mark.parametrize(
+    "changed,force,pretend,should_write",
+    [
+        (True, False, False, True),
+        (True, False, True, False),
+        (False, False, False, False),
+        (False, True, False, True),
+    ],
+)
+def test_write_items_only_writes_when_needed(
+    monkeypatch, changed, force, pretend, should_write
+):
+    lib, item, clean_item, show_changes = setup_write(
+        monkeypatch, changed=changed
+    )
+
+    write_command.write_items(
+        lib, [], pretend=pretend, force=force, fields=["title"]
+    )
+
+    show_changes.assert_called_once_with(item, clean_item, ["title"], force)
+    if should_write:
+        item.try_sync.assert_called_once_with(True, False, fields=["title"])
+    else:
+        item.try_sync.assert_not_called()
+
+
+def test_write_items_does_not_write_when_all_fields_are_excluded(monkeypatch):
+    lib, item, clean_item, show_changes = setup_write(monkeypatch)
+
+    write_command.write_items(
+        lib,
+        [],
+        pretend=False,
+        force=True,
+        fields=["title"],
+        exclude_fields=["title"],
+    )
+
+    show_changes.assert_called_once_with(item, clean_item, [], True)
+    item.try_sync.assert_not_called()
+
+
+def test_write_items_rejects_invalid_fields_before_querying_library():
+    lib = Mock()
+
+    with pytest.raises(UserError, match="Field 'path' cannot be written"):
+        write_command.write_items(lib, [], False, False, fields=["path"])
+
+    lib.items.assert_not_called()
+
+
+def test_write_items_rejects_empty_query_results():
+    lib = Mock()
+    lib.items.return_value = []
+
+    with pytest.raises(UserError, match="No matching items to write"):
+        write_command.write_items(lib, [], False, False)
