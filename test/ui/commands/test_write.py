@@ -421,3 +421,47 @@ class WriteExcludeFieldsTest(SelectiveWriteHelper, BeetsTestCase):
             "comments": ORIGINAL["comments"],
         }
         assert self.file_was_written(item)
+
+
+class WriteFieldValidationTest(SelectiveWriteHelper, BeetsTestCase):
+    """FR5, UC6: reject invalid fields before modifying music files."""
+
+    def test_unknown_selected_field(self):
+        item = self.add_synced_item()
+        self.change_in_library(item, **CHANGED)
+
+        with pytest.raises(UserError, match="Unknown field 'yaer'"):
+            self.write_cmd("-F", "yaer")
+
+        assert self.file_tags(item) == ORIGINAL
+        assert not self.file_was_written(item)
+
+    def test_library_only_field(self):
+        item = self.add_synced_item()
+        self.change_in_library(item, **CHANGED)
+
+        with pytest.raises(UserError, match="Field 'path' cannot be written"):
+            self.write_cmd("-F", "path")
+
+        assert self.file_tags(item) == ORIGINAL
+        assert not self.file_was_written(item)
+
+    def test_unknown_excluded_field(self):
+        item = self.add_synced_item()
+        self.change_in_library(item, **CHANGED)
+
+        with pytest.raises(UserError, match="Unknown field 'yaer'"):
+            self.write_cmd("-e", "yaer")
+
+        assert self.file_tags(item) == ORIGINAL
+        assert not self.file_was_written(item)
+
+    def test_invalid_field_with_valid_field(self):
+        item = self.add_synced_item()
+        self.change_in_library(item, **CHANGED)
+
+        with pytest.raises(UserError, match="Unknown field 'yaer'"):
+            self.write_cmd("-F", "year", "-F", "yaer")
+
+        assert self.file_tags(item) == ORIGINAL
+        assert not self.file_was_written(item)
