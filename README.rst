@@ -101,6 +101,35 @@ for more information.
 
 .. _software repositories: https://repology.org/project/beets/versions
 
+Running and testing beets
+-------------------------
+install uv sync:
+cd into F26-Group07-beets
+run ``uv sync``
+
+To view the available command-line options, execute: 
+``uv run beet write --help``
+
+Example 1: Writing a single metadata field 
+``uv run beet write -F year``
+This results in only updating the 'year' field using the value stored in the Beets library. In addition, all unselected metadata fields remain unchanged. 
+
+Example 2: Writing multiple metadata fields 
+``uv run beet write -F year -F title``
+This command updates the year and title fields while preserving all other metadata. 
+
+Example 3: Previewing metadata changes 
+``uv run beet write -p -F year album:Blue``
+This command displays the intended changes to the 'year' field for matching tracks without changing the audio files. 
+
+Example 4: Excluding multiple metadata fields 
+``uv run beet write -e artist -e year``
+This command updates all applicable metadata fields while keeping the 'artist' and 'year' fields. 
+
+Example 5: Combining field selection and exclusion 
+``uv run beet write -F year -F title -e title``
+This command updates only the year field since the title field is excluded from the selected fields.
+
 Contribute
 ----------
 
